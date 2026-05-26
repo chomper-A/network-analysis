@@ -312,7 +312,7 @@
 
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(60, rect.width / rect.height, 0.1, 1000);
-    camera.position.set(0, 0, 3);
+    camera.position.set(0, 0, 6);
 
     controls = new THREE.OrbitControls(camera, renderer3d.domElement);
     controls.enableDamping = true;
@@ -325,6 +325,27 @@
 
     const { nodes, edges, maxDeg } = state.data;
     const nodeMap = new Map(nodes.map(n => [n.id, n]));
+
+    // Circular point shader — renders round dots instead of squares
+    const vertexShader = `
+      attribute float size;
+      varying vec3 vColor;
+      void main() {
+        vColor = color;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = size * (200.0 / -mvPos.z);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `;
+    const fragmentShader = `
+      varying vec3 vColor;
+      void main() {
+        float d = length(gl_PointCoord - vec2(0.5));
+        if (d > 0.5) discard;
+        float alpha = 1.0 - smoothstep(0.35, 0.5, d);
+        gl_FragColor = vec4(vColor, alpha);
+      }
+    `;
 
     // Nodes
     const geo = new THREE.BufferGeometry();
@@ -340,32 +361,22 @@
       colors[i * 3] = c.r;
       colors[i * 3 + 1] = c.g;
       colors[i * 3 + 2] = c.b;
-      sizes[i] = Math.max(3, Math.sqrt(n.degree) * 1.2);
+      sizes[i] = Math.max(2.0, Math.sqrt(n.degree) * 0.6);
     });
 
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
 
-    const mat = new THREE.PointsMaterial({
-      size: 5, vertexColors: true, sizeAttenuation: true,
-      transparent: true, opacity: 0.9
+    const mat = new THREE.ShaderMaterial({
+      vertexShader, fragmentShader,
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
     });
     nodesMesh = new THREE.Points(geo, mat);
     scene.add(nodesMesh);
-
-    // Edges
-    const edgePos = [];
-    for (const [a, b] of edges) {
-      const na = nodeMap.get(a), nb = nodeMap.get(b);
-      if (!na || !nb) continue;
-      edgePos.push(na.x3, na.y3, na.z3, nb.x3, nb.y3, nb.z3);
-    }
-    const edgeGeo = new THREE.BufferGeometry();
-    edgeGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(edgePos), 3));
-    const edgeMat = new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.15 });
-    edgesMesh = new THREE.LineSegments(edgeGeo, edgeMat);
-    scene.add(edgesMesh);
   }
 
   function animate3D() {
