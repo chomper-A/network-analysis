@@ -333,7 +333,7 @@
       void main() {
         vColor = color;
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = size * (200.0 / -mvPos.z);
+        gl_PointSize = size * (150.0 / -mvPos.z);
         gl_Position = projectionMatrix * mvPos;
       }
     `;
@@ -342,7 +342,7 @@
       void main() {
         float d = length(gl_PointCoord - vec2(0.5));
         if (d > 0.5) discard;
-        float alpha = 1.0 - smoothstep(0.35, 0.5, d);
+        float alpha = 0.85 - smoothstep(0.3, 0.5, d) * 0.6;
         gl_FragColor = vec4(vColor, alpha);
       }
     `;
@@ -361,7 +361,7 @@
       colors[i * 3] = c.r;
       colors[i * 3 + 1] = c.g;
       colors[i * 3 + 2] = c.b;
-      sizes[i] = Math.max(2.0, Math.sqrt(n.degree) * 0.6);
+      sizes[i] = Math.max(1.5, Math.sqrt(n.degree) * 0.4);
     });
 
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -372,8 +372,9 @@
       vertexShader, fragmentShader,
       vertexColors: true,
       transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending
+      depthWrite: true,
+      depthTest: true,
+      blending: THREE.NormalBlending
     });
     nodesMesh = new THREE.Points(geo, mat);
     scene.add(nodesMesh);
