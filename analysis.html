@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>分析 - Network Analysis</title>
+<link rel="stylesheet" href="css/main.css?v=2">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="index.html" class="logo">
+      <div class="logo-icon">🌐</div>
+      <span>Network Analysis</span>
+    </a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link">首页</a>
+      <a href="report.html" class="nav-link">报告</a>
+      <a href="analysis.html" class="nav-link active">分析</a>
+      <a href="explorer.html" class="nav-link">探索</a>
+    </div>
+  </div>
+</nav>
+
+<div class="page-content">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-label">Analysis</div>
+      <h2 class="section-title">交互式数据分析</h2>
+      <p class="section-desc">基于 ECharts 的多维度统计图表，支持缩放、悬停与数据筛选</p>
+    </div>
+
+    <!-- Row 1: Degree Distribution -->
+    <div class="grid-2 gap-6 mb-6">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">度分布直方图</div>
+        </div>
+        <div id="chart-degree-hist" class="chart-container chart-container-sm"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">度分布 (对数-对数坐标)</div>
+        </div>
+        <div id="chart-degree-loglog" class="chart-container chart-container-sm"></div>
+      </div>
+    </div>
+
+    <!-- Row 2: Community & Type -->
+    <div class="grid-2 gap-6 mb-6">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">社区大小分布</div>
+        </div>
+        <div id="chart-community-size" class="chart-container chart-container-sm"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">页面类型总体分布</div>
+        </div>
+        <div id="chart-type-dist" class="chart-container chart-container-sm"></div>
+      </div>
+    </div>
+
+    <!-- Row 3: Advanced -->
+    <div class="grid-2 gap-6">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">聚类系数 vs 度</div>
+        </div>
+        <div id="chart-clustering-degree" class="chart-container chart-container-sm"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">Top 15 社区类型构成</div>
+        </div>
+        <div id="chart-community-types" class="chart-container chart-container-sm"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="container">
+    <p>STA404 网络科学实践 · Facebook Large Page-Page Network Analysis</p>
+  </div>
+</footer>
+
+<script src="js/shared.js"></script>
+<script>
+(function() {
+  'use strict';
+
+  const chartCommon = {
+    backgroundColor: 'transparent',
+    textStyle: { fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' },
+    tooltip: {
+      backgroundColor: 'rgba(255,255,255,0.95)',
+      borderColor: 'rgba(148,163,184,0.4)',
+      textStyle: { color: '#0f172a' }
+    },
+    grid: { left: 60, right: 30, top: 30, bottom: 50 }
+  };
+
+  const axisCommon = {
+    axisLine: { lineStyle: { color: 'rgba(148,163,184,0.3)' } },
+    axisLabel: { color: '#94a3b8' },
+    splitLine: { lineStyle: { color: 'rgba(148,163,184,0.1)' } }
+  };
+
+  async function initCharts() {
+    const [degreeData, commData, sampleData] = await Promise.all([
+      fetchJSON('data/degree-bins.json'),
+      fetchJSON('data/communities.json'),
+      fetchJSON('data/nodes-sample-2000.json')
+    ]);
+
+    // 1. Degree Histogram
+    const degHist = echarts.init(document.getElementById('chart-degree-hist'));
+    const bins = [];
+    for (let i = 0; i <= 100; i += 5) {
+      const count = degreeData.degrees.filter(d => d >= i && d < i + 5).length;
+      bins.push([i, count]);
+    }
+    degHist.setOption({
+      ...chartCommon,
+      tooltip: { ...chartCommon.tooltip, trigger: 'axis' },
+      xAxis: { type: 'value', name: '度', nameLocation: 'middle', nameGap: 30, ...axisCommon },
+      yAxis: { type: 'value', name: '频数', ...axisCommon },
+      series: [{
+        type: 'bar',
+        data: bins,
+        itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: '#67e8f9' }, { offset: 1, color: '#0891b2' }
+        ]) },
+        barWidth: '90%'
+      }]
+    });
+
+    // 2. Log-Log Degree Distribution
+    const degLog = echarts.init(document.getElementById('chart-degree-loglog'));
+    const loglogData = degreeData.unique_degrees
+      .map((d, i) => [Math.log10(d || 1), Math.log10(degreeData.frequency[i] || 1e-6)])
+      .filter(p => isFinite(p[0]) && isFinite(p[1]));
+    degLog.setOption({
+      ...chartCommon,
+      tooltip: { ...chartCommon.tooltip, trigger: 'axis', formatter: p => `log₁₀(度): ${p[0].value[0].toFixed(2)}<br>log₁₀(P): ${p[0].value[1].toFixed(2)}` },
+      xAxis: { type: 'value', name: 'log₁₀(度)', ...axisCommon },
+      yAxis: { type: 'value', name: 'log₁₀(概率)', ...axisCommon },
+      series: [{
+        type: 'scatter',
+        data: loglogData,
+        symbolSize: 6,
+        itemStyle: { color: '#8b5cf6' }
+      }]
+    });
+
+    // 3. Community Size Distribution
+    const commSize = echarts.init(document.getElementById('chart-community-size'));
+    const sortedComm = [...commData].sort((a, b) => b.size - a.size);
+    commSize.setOption({
+      ...chartCommon,
+      tooltip: { ...chartCommon.tooltip, trigger: 'axis' },
+      xAxis: { type: 'category', data: sortedComm.map((c, i) => i + 1), name: '社区排名', ...axisCommon },
+      yAxis: { type: 'value', name: '社区大小', ...axisCommon },
+      dataZoom: [{ type: 'inside' }],
+      series: [{
+        type: 'bar',
+        data: sortedComm.map(c => c.size),
+        itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: '#fbbf24' }, { offset: 1, color: '#d97706' }
+        ]) },
+        barWidth: '70%'
+      }]
+    });
+
+    // 4. Page Type Distribution (from full data approximation via sample)
+    const typeDist = echarts.init(document.getElementById('chart-type-dist'));
+    const typeCounts = {};
+    sampleData.nodes.forEach(n => { typeCounts[n.type] = (typeCounts[n.type] || 0) + 1; });
+    const typeColors = { government: '#06b6d4', company: '#10b981', politician: '#f59e0b', tvshow: '#f43f5e' };
+    const typeLabels = { government: '政府', company: '公司', politician: '政治家', tvshow: '电视节目' };
+    typeDist.setOption({
+      ...chartCommon,
+      tooltip: { ...chartCommon.tooltip, trigger: 'item' },
+      series: [{
+        type: 'pie',
+        radius: ['40%', '70%'],
+        center: ['50%', '50%'],
+        data: Object.entries(typeCounts).map(([k, v]) => ({
+          name: typeLabels[k] || k,
+          value: v,
+          itemStyle: { color: typeColors[k] || '#94a3b8' }
+        })),
+        label: { color: '#0f172a' },
+        emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.5)' } }
+      }]
+    });
+
+    // 5. Clustering vs Degree scatter
+    const clustDeg = echarts.init(document.getElementById('chart-clustering-degree'));
+    const scatterData = sampleData.nodes.map(n => [n.degree, n.clustering]);
+    clustDeg.setOption({
+      ...chartCommon,
+      tooltip: { ...chartCommon.tooltip, trigger: 'item', formatter: p => `度: ${p.value[0]}<br>聚类系数: ${p.value[1].toFixed(3)}` },
+      xAxis: { type: 'value', name: '度', ...axisCommon },
+      yAxis: { type: 'value', name: '聚类系数', max: 1, ...axisCommon },
+      series: [{
+        type: 'scatter',
+        data: scatterData,
+        symbolSize: 4,
+        itemStyle: { color: '#f43f5e', opacity: 0.6 }
+      }]
+    });
+
+    // 6. Top 15 Community Type Composition (stacked bar)
+    const commTypes = echarts.init(document.getElementById('chart-community-types'));
+    const top15 = sortedComm.slice(0, 15);
+    const types = ['government', 'company', 'politician', 'tvshow'];
+    const typeNames = { government: '政府', company: '公司', politician: '政治家', tvshow: '电视节目' };
+    const typeCols = { government: '#06b6d4', company: '#10b981', politician: '#f59e0b', tvshow: '#f43f5e' };
+    commTypes.setOption({
+      ...chartCommon,
+      tooltip: { ...chartCommon.tooltip, trigger: 'axis' },
+      legend: { data: types.map(t => typeNames[t]), textStyle: { color: '#94a3b8' }, bottom: 0 },
+      xAxis: { type: 'category', data: top15.map(c => 'C' + c.id), ...axisCommon },
+      yAxis: { type: 'value', name: '节点数', ...axisCommon },
+      series: types.map(t => ({
+        name: typeNames[t],
+        type: 'bar',
+        stack: 'total',
+        data: top15.map(c => c.type_distribution[t] || 0),
+        itemStyle: { color: typeCols[t] }
+      }))
+    });
+
+    const allCharts = [degHist, degLog, commSize, typeDist, clustDeg, commTypes];
+    const ro = new ResizeObserver(() => {
+      allCharts.forEach(c => c.resize());
+    });
+    allCharts.forEach(c => ro.observe(c.getDom()));
+  }
+
+  initCharts().catch(console.error);
+})();
+</script>
+</body>
+</html>

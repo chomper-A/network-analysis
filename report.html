@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>报告 - Network Analysis</title>
+<link rel="stylesheet" href="css/main.css?v=2">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<style>
+  .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.8s cubic-bezier(0.22,1,0.36,1), transform 0.8s cubic-bezier(0.22,1,0.36,1); }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .report-nav {
+    position: sticky;
+    top: var(--nav-height);
+    background: var(--bg-base);
+    border-bottom: 1px solid var(--border);
+    padding: var(--space-4) 0;
+    z-index: 100;
+  }
+  .report-nav-inner {
+    display: flex;
+    gap: var(--space-2);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .report-nav-inner::-webkit-scrollbar { display: none; }
+  .report-nav a {
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    transition: all var(--transition-fast);
+  }
+  .report-nav a:hover, .report-nav a.active {
+    color: var(--primary);
+    background: var(--primary-bg);
+  }
+  .report-section {
+    padding: var(--space-12) 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .report-section:last-child { border-bottom: none; }
+  .report-section h2 {
+    font-size: var(--text-2xl);
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: var(--space-6);
+    padding-bottom: var(--space-3);
+    border-bottom: 2px solid var(--border);
+    display: inline-block;
+  }
+  .report-section h3 {
+    font-size: var(--text-xl);
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: var(--space-8) 0 var(--space-4);
+  }
+  .report-section p {
+    color: var(--text-secondary);
+    line-height: 1.8;
+    margin-bottom: var(--space-4);
+  }
+  .report-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: var(--space-4) 0;
+    font-size: var(--text-sm);
+  }
+  .report-table th, .report-table td {
+    padding: var(--space-3) var(--space-4);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .report-table th {
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--bg-elevated);
+  }
+  .report-table tr:hover td {
+    background: var(--bg-hover);
+  }
+  .report-table td { color: var(--text-primary); }
+  .highlight-box {
+    background: var(--primary-bg);
+    border: 1px solid rgba(6,182,212,0.2);
+    border-radius: var(--radius-md);
+    padding: var(--space-6);
+    margin: var(--space-6) 0;
+  }
+  .highlight-box p:last-child { margin-bottom: 0; }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="index.html" class="logo">
+      <div class="logo-icon">🌐</div>
+      <span>Network Analysis</span>
+    </a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link">首页</a>
+      <a href="report.html" class="nav-link active">报告</a>
+      <a href="analysis.html" class="nav-link">分析</a>
+      <a href="explorer.html" class="nav-link">探索</a>
+    </div>
+  </div>
+</nav>
+
+<div class="page-content">
+  <div class="report-nav">
+    <div class="container">
+      <div class="report-nav-inner">
+        <a href="#intro" class="active">引言</a>
+        <a href="#part1">Part I: 基本统计</a>
+        <a href="#part2">Part II: 结构分析</a>
+        <a href="#part3">Part III: 深度探索</a>
+        <a href="#part4">Part IV: 可视化</a>
+        <a href="#conclusion">结论</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Intro -->
+    <section class="report-section reveal" id="intro">
+      <h2>引言</h2>
+      <p>本报告对 <strong>Facebook 大型页面-页面网络</strong>进行了全面的网络分析。该数据集通过 Facebook Graph API 于 2017 年 11 月采集。在此网络中，节点代表经过验证的 Facebook 页面，边代表页面之间的互赞关系。数据集包含 <strong>22,470 个节点</strong>和 <strong>171,002 条边</strong>，每个页面分为四类之一：政治家、政府组织、电视节目和公司。</p>
+      <p>分析分为四个阶段：(I) 基本统计、(II) 结构分析、(III) 深度探索、(IV) 可视化。每个阶段在前一阶段的基础上构建，形成关于网络组织和社会动态的完整叙事。</p>
+    </section>
+
+    <!-- Part I -->
+    <section class="report-section reveal" id="part1">
+      <h2>Part I: 基本统计</h2>
+      <h3>总体概览</h3>
+      <table class="report-table">
+        <thead><tr><th>指标</th><th>值</th></tr></thead>
+        <tbody>
+          <tr><td>节点数</td><td>22,470</td></tr>
+          <tr><td>边数</td><td>171,002</td></tr>
+          <tr><td>密度</td><td>0.00068</td></tr>
+          <tr><td>平均度</td><td>15.22</td></tr>
+          <tr><td>中位度</td><td>7</td></tr>
+          <tr><td>最大度</td><td>709</td></tr>
+          <tr><td>最小度</td><td>1</td></tr>
+          <tr><td>度标准差</td><td>26.41</td></tr>
+        </tbody>
+      </table>
+      <p>该网络密度极低（0.00068），是大型真实社交网络的典型特征。中位度（7）与最大度（709）之间的巨大差距揭示了重尾的连接分布——少数页面积累了大量互赞，而大多数页面的连接数相对较少。</p>
+
+      <h3>Hub 节点</h3>
+      <p>我们将 Hub 节点定义为度大于平均度加两倍标准差（度 > 68）的节点。共有 <strong>713 个 Hub 节点</strong>（占全部节点的 3.2%）。排名前列的 Hub 节点几乎全部是政府页面：</p>
+      <table class="report-table">
+        <thead><tr><th>排名</th><th>页面名称</th><th>度</th><th>类型</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>U.S. Army</td><td>709</td><td>政府</td></tr>
+          <tr><td>2</td><td>The White House</td><td>678</td><td>政府</td></tr>
+          <tr><td>3</td><td>The Obama White House</td><td>659</td><td>政府</td></tr>
+          <tr><td>4</td><td>U.S. Army Chaplain Corps</td><td>650</td><td>政府</td></tr>
+          <tr><td>5</td><td>U.S. Army Corps of Engineers</td><td>504</td><td>政府</td></tr>
+        </tbody>
+      </table>
+      <p>政府页面是该网络的主要连接枢纽，反映了其作为广受关注的机构实体，从跨类别的众多其他页面获得互赞的角色。</p>
+
+      <h3>最短路径与直径</h3>
+      <p>该网络几乎完全连通为单一分量。估算的平均最短路径长度为 <strong>4.90</strong>，近似直径为 <strong>15</strong>。这与"六度分隔"现象和小世界性质一致：尽管网络规模大且稀疏，任意两个页面之间平均只需约 5 个中间页面即可相连。</p>
+
+      <h3>度分布</h3>
+      <p>度分布呈严重的右偏态。在对数-对数图中，分布呈近似线性趋势，表明重尾（可能是无标度）分布特征。绝大多数节点度数较低，而少数 Hub 节点度数极高。这种模式暗示了 Facebook 页面积累互赞时存在的优先连接或"富者愈富"机制。</p>
+    </section>
+
+    <!-- Part II -->
+    <section class="report-section reveal" id="part2">
+      <h2>Part II: 网络结构</h2>
+
+      <h3>连通性</h3>
+      <p>该网络由 <strong>单一连通分量</strong> 组成，包含全部 22,470 个节点。对于密度如此低的网络而言这非常显著，表明互赞关系在所有页面之间形成了足够的桥梁，构成完全连通的社交图谱。</p>
+
+      <h3>聚类</h3>
+      <table class="report-table">
+        <thead><tr><th>指标</th><th>值</th></tr></thead>
+        <tbody>
+          <tr><td>平均聚类系数</td><td>0.360</td></tr>
+          <tr><td>传递性（全局聚类系数）</td><td>0.232</td></tr>
+        </tbody>
+      </table>
+      <p>平均聚类系数 0.360 远高于同等规模随机图的聚类系数（~0.0006）。这表明存在强烈的 <strong>局部凝聚性</strong>：如果页面 A 与页面 B 和 C 互赞，则 B 和 C 也倾向于互赞。这与同质性一致——同类别的页面倾向于相互形成互赞关系。</p>
+      <p>度与聚类系数呈 <strong>负相关</strong>：高度 Hub 节点的局部聚类系数较低，而低度节点的聚类系数较高。这是因为 Hub 节点连接不同社区，稀释了局部密度；而外围节点往往嵌入在紧密的小组中。</p>
+
+      <h3>度相关性（同配性）</h3>
+      <p>度同配系数为 <strong>0.085</strong>，表明 <strong>弱同配混合</strong>。高度节点略微倾向于连接其他高度节点，但效应不强。$k_{nn}(k)$ 图显示了微弱的正趋势，印证了这一点。与技术网络（通常为异配性）不同，社交网络常表现出同配混合，本网络符合这一模式，尽管效应较弱。</p>
+
+      <h3>社区结构</h3>
+      <p>使用 Louvain 算法，我们检测到 <strong>54 个社区</strong>，<strong>模块度为 0.807</strong>，表明社区结构非常强。最大社区包含 3,984 个节点，社区大小从 8 到 3,984 不等。</p>
+      <p>排名靠前的社区显示出清晰的类别对齐：</p>
+      <ul style="color: var(--text-secondary); line-height: 1.8; margin-left: var(--space-6);">
+        <li><strong>社区 15</strong>（3,984 节点）：以公司（2,581）和电视节目（1,345）页面为主</li>
+        <li><strong>社区 14</strong>（1,643 节点）：政府（873）与政治家（668）页面混合</li>
+        <li><strong>社区 2</strong>（1,482 节点）：以政府（1,338）页面为主</li>
+      </ul>
+      <p>这表明互赞主要在功能类别内形成，产生类别对齐的社区。但部分社区是混合的，暗示跨类别的社交连接（例如政治家与政府组织自然地互相关联）。</p>
+    </section>
+
+    <!-- Part III -->
+    <section class="report-section reveal" id="part3">
+      <h2>Part III: 深度探索</h2>
+
+      <h3>社区检测算法对比</h3>
+      <p>我们对比了三种社区检测方法：</p>
+      <table class="report-table">
+        <thead><tr><th>方法</th><th>模块度</th><th>社区数</th></tr></thead>
+        <tbody>
+          <tr><td>Louvain (resolution=1.0)</td><td>0.807</td><td>54</td></tr>
+          <tr><td>Louvain (resolution=2.0)</td><td>—</td><td>83</td></tr>
+          <tr><td>标签传播</td><td>0.727</td><td>1,420</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Louvain（分辨率=1.0）</strong>取得了最高的模块度，产生了合理数量的社区。<strong>Louvain（分辨率=2.0）</strong>检测到更细粒度的结构（83 个社区），模块度略低，展示了分辨率参数揭示不同尺度社区结构的能力。<strong>标签传播</strong>效果最差，产生了过多的 1,420 个社区且模块度显著较低，表明其在此网络上的不稳定性。</p>
+
+      <h3>度分布模型拟合</h3>
+      <p>使用 <code>powerlaw</code> 库对度分布进行多种模型拟合：</p>
+      <ul style="color: var(--text-secondary); line-height: 1.8; margin-left: var(--space-6);">
+        <li><strong>幂律分布</strong>：$\alpha = 2.99$，$x_{min} = 40$</li>
+        <li>模型比较表明 <strong>截断幂律</strong> 和 <strong>对数正态</strong> 分布比纯幂律拟合更好</li>
+        <li><strong>指数分布</strong> 被明确拒绝</li>
+      </ul>
+      <p>幂律指数 $\alpha \approx 3$ 处于社交网络的典型范围内。然而，网络的有限规模导致尾部偏离纯幂律，使得截断幂律或对数正态模型更为合适。这与现实世界网络很少遵循精确无标度行为的观察一致。</p>
+
+      <h3>基于结构特征的节点分类</h3>
+      <p>我们使用四种结构特征训练随机森林分类器来预测页面类型：</p>
+      <table class="report-table">
+        <thead><tr><th>特征</th><th>重要性排名</th></tr></thead>
+        <tbody>
+          <tr><td>特征向量中心性</td><td>第 1（最高）</td></tr>
+          <tr><td>度</td><td>第 2</td></tr>
+          <tr><td>聚类系数</td><td>第 3</td></tr>
+          <tr><td>介数中心性</td><td>第 4（最低）</td></tr>
+        </tbody>
+      </table>
+      <p><strong>特征向量中心性</strong> 是最重要的预测因子，表明页面在网络影响力结构中的位置比原始连接度更好地编码了其功能类别。这符合直觉：政府页面倾向于与其他有影响力的政府页面相连，而电视节目连接到不同类型的有影响力页面。分类准确率因类别而异，政府页面和公司页面比政治家和电视节目更容易区分。</p>
+
+      <h3>零模型对比</h3>
+      <p>我们将原始网络与两种零模型进行对比：</p>
+      <table class="report-table">
+        <thead><tr><th>指标</th><th>原始网络</th><th>ER 随机图</th><th>配置模型</th></tr></thead>
+        <tbody>
+          <tr><td>平均聚类系数</td><td>0.360</td><td>0.0006</td><td>0.003</td></tr>
+          <tr><td>平均最短路径</td><td>4.90</td><td>~4.8</td><td>N/A</td></tr>
+          <tr><td>模块度</td><td>0.807</td><td>N/A</td><td>N/A</td></tr>
+        </tbody>
+      </table>
+      <div class="highlight-box">
+        <p><strong>关键发现：</strong></p>
+        <p>原始网络的聚类系数比 ER 随机图高 <strong>575 倍</strong>，比配置模型高 <strong>114 倍</strong>。</p>
+        <p>配置模型保持了度分布但仍无法重现高聚类，证明社区结构 <strong>不仅仅是度异质性的结果</strong>。</p>
+        <p>ER 随机图重现了平均路径长度（小世界性质是稀疏随机图的通用特征），但在聚类和社区结构上完全失败。</p>
+        <p>这确凿地表明，观察到的网络结构源于真正的社会组织——页面基于功能相似性选择互赞对象，而非随机或仅基于受欢迎程度。</p>
+      </div>
+    </section>
+
+    <!-- Part IV -->
+    <section class="report-section reveal" id="part4">
+      <h2>Part IV: 可视化</h2>
+      <p>四张可视化从互补的视角呈现网络：</p>
+      <ul style="color: var(--text-secondary); line-height: 1.8; margin-left: var(--space-6); margin-bottom: var(--space-4);">
+        <li><strong>按页面类型着色</strong>：政府页面（蓝色）形成最显著且位于中心的集群。公司页面（绿色）聚在独立区域。电视节目（红色）和政治家（橙色）穿插其中，反映了它们在社区间的桥梁角色。</li>
+        <li><strong>按社区着色</strong>：社区边界与视觉集群高度吻合，验证了 Louvain 检测结果。社区呈现为由桥接节点连接的独立"岛屿"。</li>
+        <li><strong>按度着色（热力图）</strong>：Hub 节点（深红色）集中在集群中心，充当局部锚点。外围由低度节点（黄色）填充，确认了每个社区内部的核心-边缘结构。</li>
+        <li><strong>宏观视图</strong>：更广泛的采样视图揭示了由桥接节点连接的多个密集集群，政府页面形成最显著且互连性最强的集群。整体拓扑类似"社区的网络"而非均匀随机图。</li>
+      </ul>
+    </section>
+
+    <!-- Conclusion -->
+    <section class="report-section reveal" id="conclusion">
+      <h2>结论</h2>
+      <p>本分析揭示了 Facebook 页面-页面网络展现出由功能相似性驱动的丰富组织结构：</p>
+      <ol style="color: var(--text-secondary); line-height: 1.8; margin-left: var(--space-6); margin-bottom: var(--space-4);">
+        <li><strong>无标度拓扑</strong>：重尾度分布，$\alpha \approx 3$，但截断幂律或对数正态模型拟合更好，反映了有限规模效应。</li>
+        <li><strong>强社区结构</strong>：模块度 0.807，社区与页面类别高度对齐，表明互赞主要在功能领域内形成。</li>
+        <li><strong>小世界性质</strong>：平均路径长度约 5 和高聚类系数（0.360）在低密度下共存，是社交网络高效信息传递的标志。</li>
+        <li><strong>非随机组织</strong>：零模型对比证明社区结构比随机图强 575 倍、比度保持模型强 114 倍，排除了度分布作为唯一解释的可能。</li>
+        <li><strong>结构编码功能</strong>：特征向量中心性有效预测页面类别，表明网络位置承载了功能信息。</li>
+      </ol>
+      <div class="highlight-box">
+        <p>贯穿始终的叙事是 <strong>功能性同质偏好</strong>：Facebook 页面主要与同类型页面形成互赞，创造出强烈的类别社区。政府页面作为最受关注的类别，充当连接不同社区的网络枢纽。该网络既非随机，也非纯粹由受欢迎程度决定——真正的社会组织驱动着其拓扑结构。</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="container">
+    <p>STA404 网络科学实践 · Facebook Large Page-Page Network Analysis</p>
+  </div>
+</footer>
+
+<script src="js/shared.js"></script>
+<script>
+  // Sticky nav active state
+  const sections = document.querySelectorAll('.report-section[id]');
+  const navLinks = document.querySelectorAll('.report-nav a');
+  window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(section => {
+      const rect = section.getBoundingClientRect();
+      if (rect.top <= 100) current = section.id;
+    });
+    navLinks.forEach(link => {
+      link.classList.toggle('active', link.getAttribute('href') === '#' + current);
+    });
+  });
+
+  // Scroll-triggered reveal animations
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>

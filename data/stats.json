@@ -1,0 +1,1 @@
+{"n_nodes": 22470, "n_edges": 171002, "density": 0.000677, "avg_degree": 15.22, "median_degree": 7, "max_degree": 709, "min_degree": 1, "std_degree": 26.41, "avg_clustering": 0.3597, "transitivity": 0.2323, "assortativity": 0.0851, "modularity": 0.8068, "n_communities": 54, "avg_path_length": 4.9672, "diameter": 15, "n_components": 1}

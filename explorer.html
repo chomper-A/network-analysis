@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>探索 - Network Analysis</title>
+<link rel="stylesheet" href="css/main.css?v=2">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<style>
+  .explorer-layout { display: flex; gap: var(--space-6); height: calc(100vh - var(--nav-height) - var(--space-8)); min-height: 600px; }
+  .viz-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .viz-sidebar { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+  .node-info { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-4); font-size: var(--text-sm); }
+  .node-info h4 { font-size: var(--text-sm); font-weight: 600; color: var(--text-secondary); margin-bottom: var(--space-3); text-transform: uppercase; letter-spacing: 0.03em; }
+  .node-info-row { display: flex; justify-content: space-between; padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+  .node-info-row:last-child { border-bottom: none; }
+  .node-info-label { color: var(--text-muted); }
+  .node-info-value { color: var(--text-primary); font-family: var(--font-mono); }
+  .table-wrap { flex: 1; overflow: auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+  .table-wrap table { width: 100%; border-collapse: collapse; font-size: var(--text-xs); }
+  .table-wrap th { position: sticky; top: 0; background: var(--bg-elevated); z-index: 1; }
+  .table-wrap th, .table-wrap td { padding: var(--space-2) var(--space-3); text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .table-wrap tr:hover td { background: var(--bg-hover); cursor: pointer; }
+  .table-wrap tr.active td { background: var(--primary-bg); }
+  .type-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .legend { display: flex; gap: var(--space-4); flex-wrap: wrap; font-size: var(--text-xs); }
+  .legend-item { display: flex; align-items: center; gap: var(--space-1); color: var(--text-secondary); }
+  @media (max-width: 1024px) { .explorer-layout { flex-direction: column; height: auto; } .viz-sidebar { width: 100%; } }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="index.html" class="logo">
+      <div class="logo-icon">🌐</div>
+      <span>Network Analysis</span>
+    </a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link">首页</a>
+      <a href="report.html" class="nav-link">报告</a>
+      <a href="analysis.html" class="nav-link">分析</a>
+      <a href="explorer.html" class="nav-link active">探索</a>
+    </div>
+  </div>
+</nav>
+
+<div class="page-content" style="padding-bottom: var(--space-4);">
+  <div class="container">
+    <div class="explorer-layout">
+      <div class="viz-main">
+        <div class="viz-panel">
+          <div class="viz-toolbar">
+            <div style="display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap;">
+              <div class="btn-group">
+                <button class="btn btn-sm active" data-sample="500">500 节点</button>
+                <button class="btn btn-sm" data-sample="1000">1000 节点</button>
+                <button class="btn btn-sm" data-sample="2000">2000 节点</button>
+              </div>
+              <div class="btn-group">
+                <button class="btn btn-sm active" data-dim="2d">2D</button>
+                <button class="btn btn-sm" data-dim="3d">3D</button>
+              </div>
+              <div class="btn-group">
+                <button class="btn btn-sm active" data-color="type">按类型</button>
+                <button class="btn btn-sm" data-color="community">按社区</button>
+                <button class="btn btn-sm" data-color="degree">按度</button>
+              </div>
+            </div>
+            <div class="legend" id="legend"></div>
+          </div>
+          <div class="viz-canvas" id="viz-canvas">
+            <canvas id="canvas-2d" style="width:100%;height:100%;display:block;"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="viz-sidebar">
+        <div class="node-info" id="node-info">
+          <h4>节点信息</h4>
+          <p style="color:var(--text-muted);font-size:var(--text-xs);">悬停或点击节点查看详情</p>
+        </div>
+        <div class="table-wrap">
+          <table id="node-table">
+            <thead>
+              <tr>
+                <th>ID</th><th>类型</th><th>度</th><th>聚类</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="js/shared.js"></script>
+<script>
+(function() {
+  'use strict';
+
+  const canvas = document.getElementById('canvas-2d');
+  const ctx = canvas.getContext('2d');
+  const vizContainer = document.getElementById('viz-canvas');
+  let renderer3d, scene, camera, controls, nodesMesh, edgesMesh;
+  let animationId;
+
+  let state = {
+    sample: 500,
+    dim: '2d',
+    colorBy: 'type',
+    data: null,
+    hovered: null,
+    selected: null,
+    transform: { x: 0, y: 0, k: 1 },
+    dragging: false,
+    lastMouse: { x: 0, y: 0 }
+  };
+
+  const typeColors = { government: '#06b6d4', company: '#10b981', politician: '#f59e0b', tvshow: '#f43f5e' };
+  const typeLabels = { government: '政府', company: '公司', politician: '政治家', tvshow: '电视节目' };
+  const commColorCache = {};
+
+  function getCommColor(c) {
+    if (!commColorCache[c]) {
+      const hue = (c * 137.5) % 360;
+      commColorCache[c] = `hsl(${hue}, 70%, 60%)`;
+    }
+    return commColorCache[c];
+  }
+
+  function getDegreeColor(d, maxD) {
+    const t = Math.min(d / maxD, 1);
+    const r = Math.floor(6 + t * (244 - 6));
+    const g = Math.floor(182 + t * (63 - 182));
+    const b = Math.floor(212 + t * (94 - 212));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function getNodeColor(n, maxDeg) {
+    if (state.colorBy === 'type') return typeColors[n.type] || '#94a3b8';
+    if (state.colorBy === 'community') return getCommColor(n.community);
+    return getDegreeColor(n.degree, maxDeg);
+  }
+
+  // Load data
+  async function loadData(size) {
+    const data = await fetchJSON(`data/nodes-sample-${size}.json`);
+    const nodeMap = new Map(data.nodes.map(n => [n.id, n]));
+    const edges = data.edges.filter(e => nodeMap.has(e[0]) && nodeMap.has(e[1]));
+    const layout2d = data.layouts['2d'];
+    const layout3d = data.layouts['3d'];
+    const maxDeg = Math.max(...data.nodes.map(n => n.degree));
+
+    // Normalize 2D layout to canvas
+    const xs = Object.values(layout2d).map(p => p.x);
+    const ys = Object.values(layout2d).map(p => p.y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const rangeX = maxX - minX || 1;
+    const rangeY = maxY - minY || 1;
+
+    const nodes = data.nodes.map(n => {
+      const p2 = layout2d[n.id] || { x: 0, y: 0 };
+      const p3 = layout3d[n.id] || { x: 0, y: 0, z: 0 };
+      return {
+        ...n,
+        x2: (p2.x - minX) / rangeX,
+        y2: (p2.y - minY) / rangeY,
+        x3: p3.x / 500,
+        y3: p3.y / 500,
+        z3: p3.z / 500,
+        color: getNodeColor(n, maxDeg),
+        r: Math.max(2, Math.sqrt(n.degree) * 0.8)
+      };
+    });
+
+    state.data = { nodes, edges, maxDeg };
+    state.transform = { x: 0, y: 0, k: 1 };
+    updateTable();
+    updateLegend(maxDeg);
+    render();
+  }
+
+  function updateLegend(maxDeg) {
+    const el = document.getElementById('legend');
+    if (state.colorBy === 'type') {
+      el.innerHTML = Object.entries(typeColors).map(([k, c]) =>
+        `<span class="legend-item"><span class="type-dot" style="background:${c}"></span>${typeLabels[k]}</span>`
+      ).join('');
+    } else if (state.colorBy === 'community') {
+      el.innerHTML = '<span class="legend-item">社区按色相自动分配</span>';
+    } else {
+      el.innerHTML = `<span class="legend-item"><span class="type-dot" style="background:${getDegreeColor(0,maxDeg)}"></span>低度</span>` +
+        `<span class="legend-item"><span class="type-dot" style="background:${getDegreeColor(maxDeg,maxDeg)}"></span>高度</span>`;
+    }
+  }
+
+  function updateTable() {
+    const tbody = document.querySelector('#node-table tbody');
+    tbody.innerHTML = state.data.nodes.map(n => `
+      <tr data-id="${n.id}" onclick="selectNode(${n.id})">
+        <td>${n.id}</td>
+        <td><span class="type-dot" style="background:${typeColors[n.type]||'#94a3b8'}"></span>${typeLabels[n.type]||n.type}</td>
+        <td class="num">${n.degree}</td>
+        <td class="num">${n.clustering.toFixed(3)}</td>
+      </tr>
+    `).join('');
+  }
+
+  window.selectNode = function(id) {
+    state.selected = id;
+    document.querySelectorAll('#node-table tr').forEach(tr => tr.classList.toggle('active', +tr.dataset.id === id));
+    const n = state.data.nodes.find(x => x.id === id);
+    if (n) showNodeInfo(n);
+    render();
+  };
+
+  function showNodeInfo(n) {
+    document.getElementById('node-info').innerHTML = `
+      <h4>节点 #${n.id}</h4>
+      <div class="node-info-row"><span class="node-info-label">名称</span><span class="node-info-value">${n.name || '-'}</span></div>
+      <div class="node-info-row"><span class="node-info-label">类型</span><span class="node-info-value">${typeLabels[n.type] || n.type}</span></div>
+      <div class="node-info-row"><span class="node-info-label">社区</span><span class="node-info-value">${n.community}</span></div>
+      <div class="node-info-row"><span class="node-info-label">度</span><span class="node-info-value">${n.degree}</span></div>
+      <div class="node-info-row"><span class="node-info-label">聚类系数</span><span class="node-info-value">${n.clustering.toFixed(4)}</span></div>
+      <div class="node-info-row"><span class="node-info-label">介数中心性</span><span class="node-info-value">${n.betweenness.toExponential(2)}</span></div>
+      <div class="node-info-row"><span class="node-info-label">特征向量中心性</span><span class="node-info-value">${n.eigenvector.toExponential(2)}</span></div>
+    `;
+  }
+
+  // 2D Canvas Rendering
+  function resizeCanvas() {
+    const rect = vizContainer.getBoundingClientRect();
+    canvas.width = rect.width * window.devicePixelRatio;
+    canvas.height = rect.height * window.devicePixelRatio;
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+    if (state.dim === '2d') render2D();
+  }
+
+  function render2D() {
+    if (!state.data) return;
+    const W = canvas.width / window.devicePixelRatio;
+    const H = canvas.height / window.devicePixelRatio;
+    ctx.clearRect(0, 0, W, H);
+
+    const { nodes, edges } = state.data;
+    const t = state.transform;
+    const pad = 40;
+    const sx = (W - pad * 2) * t.k;
+    const sy = (H - pad * 2) * t.k;
+    const ox = pad * t.k + t.x;
+    const oy = pad * t.k + t.y;
+
+    // Edges
+    ctx.strokeStyle = 'rgba(148,163,184,0.08)';
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    const nodeMap = new Map(nodes.map(n => [n.id, n]));
+    for (const [a, b] of edges) {
+      const na = nodeMap.get(a), nb = nodeMap.get(b);
+      if (!na || !nb) continue;
+      ctx.moveTo(na.x2 * sx + ox, na.y2 * sy + oy);
+      ctx.lineTo(nb.x2 * sx + ox, nb.y2 * sy + oy);
+    }
+    ctx.stroke();
+
+    // Nodes
+    for (const n of nodes) {
+      const x = n.x2 * sx + ox;
+      const y = n.y2 * sy + oy;
+      const isSel = state.selected === n.id;
+      const isHover = state.hovered === n.id;
+      const r = n.r * (isSel ? 1.5 : 1) * Math.min(t.k, 2);
+
+      if (isSel || isHover) {
+        ctx.beginPath();
+        ctx.arc(x, y, r + 6, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(6,182,212,0.2)';
+        ctx.fill();
+      }
+
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(r, 1.5), 0, Math.PI * 2);
+      ctx.fillStyle = n.color;
+      ctx.fill();
+
+      if (isSel || isHover) {
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+  }
+
+  // 3D Three.js Rendering
+  function init3D() {
+    if (renderer3d) return;
+    renderer3d = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer3d.setPixelRatio(window.devicePixelRatio);
+    const rect = vizContainer.getBoundingClientRect();
+    renderer3d.setSize(rect.width, rect.height);
+    renderer3d.domElement.style.width = '100%';
+    renderer3d.domElement.style.height = '100%';
+    renderer3d.domElement.style.display = 'none';
+    vizContainer.appendChild(renderer3d.domElement);
+
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(60, rect.width / rect.height, 0.1, 1000);
+    camera.position.set(0, 0, 3);
+
+    controls = new THREE.OrbitControls(camera, renderer3d.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+  }
+
+  function build3D() {
+    if (!state.data) return;
+    while (scene.children.length) scene.remove(scene.children[0]);
+
+    const { nodes, edges, maxDeg } = state.data;
+    const nodeMap = new Map(nodes.map(n => [n.id, n]));
+
+    // Nodes
+    const geo = new THREE.BufferGeometry();
+    const positions = new Float32Array(nodes.length * 3);
+    const colors = new Float32Array(nodes.length * 3);
+    const sizes = new Float32Array(nodes.length);
+
+    nodes.forEach((n, i) => {
+      positions[i * 3] = n.x3;
+      positions[i * 3 + 1] = n.y3;
+      positions[i * 3 + 2] = n.z3;
+      const c = new THREE.Color(n.color);
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+      sizes[i] = Math.max(3, Math.sqrt(n.degree) * 1.2);
+    });
+
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+    const mat = new THREE.PointsMaterial({
+      size: 5, vertexColors: true, sizeAttenuation: true,
+      transparent: true, opacity: 0.9
+    });
+    nodesMesh = new THREE.Points(geo, mat);
+    scene.add(nodesMesh);
+
+    // Edges
+    const edgePos = [];
+    for (const [a, b] of edges) {
+      const na = nodeMap.get(a), nb = nodeMap.get(b);
+      if (!na || !nb) continue;
+      edgePos.push(na.x3, na.y3, na.z3, nb.x3, nb.y3, nb.z3);
+    }
+    const edgeGeo = new THREE.BufferGeometry();
+    edgeGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(edgePos), 3));
+    const edgeMat = new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.15 });
+    edgesMesh = new THREE.LineSegments(edgeGeo, edgeMat);
+    scene.add(edgesMesh);
+  }
+
+  function animate3D() {
+    if (state.dim !== '3d') return;
+    animationId = requestAnimationFrame(animate3D);
+    controls.update();
+    renderer3d.render(scene, camera);
+  }
+
+  function render() {
+    if (state.dim === '2d') {
+      if (renderer3d) renderer3d.domElement.style.display = 'none';
+      canvas.style.display = 'block';
+      render2D();
+    } else {
+      canvas.style.display = 'none';
+      if (!renderer3d) init3D();
+      renderer3d.domElement.style.display = 'block';
+      build3D();
+      if (animationId) cancelAnimationFrame(animationId);
+      animate3D();
+    }
+  }
+
+  // Mouse interactions for 2D
+  function screenToWorld(mx, my) {
+    const rect = canvas.getBoundingClientRect();
+    const W = rect.width, H = rect.height;
+    const t = state.transform;
+    const pad = 40;
+    const sx = (W - pad * 2) * t.k;
+    const sy = (H - pad * 2) * t.k;
+    const ox = pad * t.k + t.x;
+    const oy = pad * t.k + t.y;
+    const x = (mx - rect.left - ox) / sx;
+    const y = (my - rect.top - oy) / sy;
+    return { x, y };
+  }
+
+  canvas.addEventListener('mousemove', e => {
+    if (state.dim !== '2d') return;
+    if (state.dragging) {
+      state.transform.x += e.clientX - state.lastMouse.x;
+      state.transform.y += e.clientY - state.lastMouse.y;
+      state.lastMouse = { x: e.clientX, y: e.clientY };
+      render2D();
+      return;
+    }
+    const p = screenToWorld(e.clientX, e.clientY);
+    let closest = null, minD = Infinity;
+    for (const n of state.data.nodes) {
+      const d = (n.x2 - p.x) ** 2 + (n.y2 - p.y) ** 2;
+      if (d < minD && d < 0.0008) { minD = d; closest = n.id; }
+    }
+    if (closest !== state.hovered) {
+      state.hovered = closest;
+      canvas.style.cursor = closest ? 'pointer' : 'default';
+      if (closest) showNodeInfo(state.data.nodes.find(n => n.id === closest));
+      render2D();
+    }
+  });
+
+  canvas.addEventListener('mousedown', e => {
+    if (state.dim !== '2d') return;
+    state.dragging = true;
+    state.lastMouse = { x: e.clientX, y: e.clientY };
+  });
+
+  window.addEventListener('mouseup', () => { state.dragging = false; });
+
+  canvas.addEventListener('click', e => {
+    if (state.dim !== '2d') return;
+    if (state.hovered) {
+      state.selected = state.selected === state.hovered ? null : state.hovered;
+      document.querySelectorAll('#node-table tr').forEach(tr => tr.classList.toggle('active', +tr.dataset.id === state.selected));
+      render2D();
+    }
+  });
+
+  canvas.addEventListener('wheel', e => {
+    if (state.dim !== '2d') return;
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 0.9 : 1.1;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    state.transform.x = mx - (mx - state.transform.x) * factor;
+    state.transform.y = my - (my - state.transform.y) * factor;
+    state.transform.k *= factor;
+    render2D();
+  }, { passive: false });
+
+  // Buttons
+  document.querySelectorAll('[data-sample]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-sample]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.sample = +btn.dataset.sample;
+      loadData(state.sample);
+    });
+  });
+
+  document.querySelectorAll('[data-dim]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-dim]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.dim = btn.dataset.dim;
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-color]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-color]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.colorBy = btn.dataset.color;
+      if (state.data) {
+        const maxDeg = state.data.maxDeg;
+        state.data.nodes.forEach(n => n.color = getNodeColor(n, maxDeg));
+        updateLegend(maxDeg);
+        render();
+      }
+    });
+  });
+
+  const ro = new ResizeObserver(() => {
+    if (state.dim === '2d') resizeCanvas();
+    else if (renderer3d) {
+      const rect = vizContainer.getBoundingClientRect();
+      renderer3d.setSize(rect.width, rect.height);
+      camera.aspect = rect.width / rect.height;
+      camera.updateProjectionMatrix();
+    }
+  });
+  ro.observe(vizContainer);
+
+  resizeCanvas();
+  loadData(500);
+})();
+</script>
+</body>
+</html>

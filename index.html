@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Network Analysis - Facebook Page-Page Network</title>
+<link rel="stylesheet" href="css/main.css?v=2">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<style>
+  .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.8s cubic-bezier(0.22,1,0.36,1), transform 0.8s cubic-bezier(0.22,1,0.36,1); }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="index.html" class="logo">
+      <div class="logo-icon">🌐</div>
+      <span>Network Analysis</span>
+    </a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link active">首页</a>
+      <a href="report.html" class="nav-link">报告</a>
+      <a href="analysis.html" class="nav-link">分析</a>
+      <a href="explorer.html" class="nav-link">探索</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="container">
+    <div class="hero-content">
+      <div class="hero-badge"><span class="dot"></span> STA404 网络科学实践</div>
+      <h1 class="hero-title">Facebook 大型页面网络分析</h1>
+      <p class="hero-subtitle">
+        对 22,470 个 Facebook 验证页面及其 171,002 条互赞关系进行全面的网络科学分析，
+        涵盖基本统计、结构分析、深度探索与可视化叙事。
+      </p>
+      <div class="hero-actions">
+        <a href="analysis.html" class="btn btn-primary">查看交互图表 →</a>
+        <a href="explorer.html" class="btn btn-secondary">探索网络结构</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Stats -->
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-label">Overview</div>
+      <h2 class="section-title">核心指标一览</h2>
+      <p class="section-desc">从网络规模、连接密度到社区结构的关键统计量</p>
+    </div>
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card"><div class="stat-label">加载中...</div></div>
+      <div class="stat-card"><div class="stat-label">加载中...</div></div>
+      <div class="stat-card"><div class="stat-label">加载中...</div></div>
+      <div class="stat-card"><div class="stat-label">加载中...</div></div>
+      <div class="stat-card"><div class="stat-label">加载中...</div></div>
+      <div class="stat-card"><div class="stat-label">加载中...</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Parts Overview -->
+<section class="section" style="background: var(--bg-deep);">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-label">Structure</div>
+      <h2 class="section-title">四阶段分析框架</h2>
+      <p class="section-desc">从宏观统计到微观结构，逐层深入揭示网络组织规律</p>
+    </div>
+    <div class="grid-2 gap-8">
+      <div class="card reveal" style="transition-delay: 0.1s;">
+        <div class="card-header">
+          <div>
+            <div class="tag tag-cyan mb-4">PART I</div>
+            <div class="card-title">基本统计</div>
+            <div class="card-desc">网络规模、度分布、Hub 识别与最短路径</div>
+          </div>
+        </div>
+        <p style="color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.7;">
+          密度仅 0.00068，中位度 7 与最大度 709 的巨大差距揭示了重尾分布。
+          平均最短路径约 5，符合六度分隔现象。
+        </p>
+      </div>
+      <div class="card reveal" style="transition-delay: 0.2s;">
+        <div class="card-header">
+          <div>
+            <div class="tag tag-violet mb-4">PART II</div>
+            <div class="card-title">结构分析</div>
+            <div class="card-desc">聚类、同配性与社区检测</div>
+          </div>
+        </div>
+        <p style="color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.7;">
+          聚类系数 0.360 远高于随机图（~0.0006），弱同配系数 0.085。
+          Louvain 检测到 54 个社区，模块度 0.807，社区与页面类别高度对齐。
+        </p>
+      </div>
+      <div class="card reveal" style="transition-delay: 0.3s;">
+        <div class="card-header">
+          <div>
+            <div class="tag tag-amber mb-4">PART III</div>
+            <div class="card-title">深度探索</div>
+            <div class="card-desc">算法对比、模型拟合、分类与零模型</div>
+          </div>
+        </div>
+        <p style="color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.7;">
+          截断幂律比对数正态更适合度分布。特征向量中心性是预测页面类型的最佳结构特征。
+          原始网络聚类比随机图高 575 倍，证明非随机组织结构。
+        </p>
+      </div>
+      <div class="card reveal" style="transition-delay: 0.4s;">
+        <div class="card-header">
+          <div>
+            <div class="tag tag-emerald mb-4">PART IV</div>
+            <div class="card-title">可视化叙事</div>
+            <div class="card-desc">多视角网络可视化与交互探索</div>
+          </div>
+        </div>
+        <p style="color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.7;">
+          从页面类型、社区归属到度热力图的多维着色，
+          结合 2D 力导向图与 3D 空间布局，全方位呈现网络拓扑。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="section" style="text-align: center;">
+  <div class="container">
+    <h2 class="section-title" style="margin-bottom: var(--space-6);">开始探索</h2>
+    <p style="color: var(--text-secondary); max-width: 500px; margin: 0 auto var(--space-8);">
+      通过交互式图表和可视化工具，深入了解 Facebook 页面网络的组织结构
+    </p>
+    <div style="display: flex; gap: var(--space-4); justify-content: center; flex-wrap: wrap;">
+      <a href="report.html" class="btn btn-primary">阅读完整报告</a>
+      <a href="analysis.html" class="btn btn-secondary">交互图表</a>
+      <a href="explorer.html" class="btn btn-secondary">网络探索</a>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <p>STA404 网络科学实践 · Facebook Large Page-Page Network Analysis</p>
+  </div>
+</footer>
+
+<script src="js/shared.js"></script>
+<script>
+  loadStats('#stats-grid');
+
+  // Scroll-triggered reveal animations
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
